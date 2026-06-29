@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EZStruct: RC 보 휨강도 계산기</title>
+  <!-- Google Fonts & FontAwesome -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-gradient: radial-gradient(circle at top right, #1e293b, #0f172a);
+      --panel-bg: rgba(30, 41, 59, 0.7);
+      --border-color: rgba(255, 255, 255, 0.08);
+      --accent-color: #38bdf8; /* Sky Blue */
+      --accent-hover: #0ea5e9;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --concrete-color: #64748b;
+      --steel-color: #f97316; /* Orange */
+      --success-color: #10b981; /* Green */
+      --warning-color: #f59e0b; /* Amber */
+      --error-color: #ef4444; /* Red */
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+    }
+
+    header {
+      padding: 1.5rem 2rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(10px);
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .logo-icon {
+      width: 2rem;
+      height: 2rem;
+      background: linear-gradient(135deg, var(--accent-color), #818cf8);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      color: #0f172a;
+      font-size: 1.1rem;
+    }
+
+    .logo-text {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      background: linear-gradient(to right, #ffffff, #cbd5e1);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-badge {
+      font-size: 0.75rem;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent-color);
+      padding: 0.2rem 0.5rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      font-weight: 500;
+    }
+
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      height: calc(100vh - 65px);
+    }
+
+    /* Left Sidebar: Controls */
+    .sidebar {
+      background: rgba(15, 23, 42, 0.3);
+      border-right: 1px solid var(--border-color);
+      padding: 2rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+    }
+
+    .section-title {
+      font-size: 0.875rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .section-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border-color);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      background: var(--panel-bg);
+      padding: 1.25rem;
+      border-radius: 12px;
+      border: 1px solid var(--border-color);
+      transition: border-color 0.2s;
+    }
+
+    .control-group:hover {
+      border-color: rgba(56, 189, 248, 0.2);
+    }
+
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    .control-unit {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 400;
+    }
+
+    .control-value {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--accent-color);
+      font-weight: 600;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 3px;
+      outline: none;
+      -webkit-appearance: none;
+      transition: background 0.2s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--accent-color);
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.5);
+      transition: transform 0.1s, background-color 0.2s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.2);
+      background: #ffffff;
+    }
+
+    input[type="number"] {
+      width: 80px;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      color: var(--text-main);
+      padding: 0.35rem 0.5rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.9rem;
+      text-align: right;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    input[type="number"]:focus {
+      border-color: var(--accent-color);
+    }
+
+    select {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid var(--border-color);
+      border-radius: 6px;
+      color: var(--text-main);
+      padding: 0.35rem 0.5rem;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.9rem;
+      outline: none;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    select:focus {
+      border-color: var(--accent-color);
+    }
+
+    /* Content Area: Visualizer & Results */
+    .content-area {
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      overflow-y: auto;
+    }
+
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+    }
+
+    .kpi-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      backdrop-filter: blur(10px);
+    }
+
+    .kpi-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: linear-gradient(to right, var(--accent-color), #818cf8);
+    }
+
+    .kpi-card.strength::before {
+      background: linear-gradient(to right, var(--success-color), #34d399);
+    }
+
+    .kpi-card.ratio::before {
+      background: linear-gradient(to right, #a855f7, #c084fc);
+    }
+
+    .kpi-label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .kpi-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 2.25rem;
+      font-weight: 700;
+      margin: 0.5rem 0;
+    }
+
+    .kpi-value.design-strength {
+      color: var(--success-color);
+      text-shadow: 0 0 15px rgba(16, 185, 129, 0.3);
+    }
+
+    .kpi-subtext {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Visualizer Card */
+    .visualizer-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.5rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      backdrop-filter: blur(10px);
+      min-height: 380px;
+    }
+
+    .canvas-container {
+      flex: 1;
+      background: rgba(15, 23, 42, 0.5);
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    svg {
+      width: 100%;
+      height: 100%;
+      max-height: 320px;
+    }
+
+    /* Details Panel */
+    .details-grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 1.25rem;
+    }
+
+    .details-card {
+      background: var(--panel-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+      backdrop-filter: blur(10px);
+    }
+
+    .details-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 0.75rem;
+    }
+
+    .details-table th, .details-table td {
+      padding: 0.6rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .details-table th {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .details-table td {
+      font-size: 0.95rem;
+    }
+
+    .details-table td.value {
+      font-family: 'JetBrains Mono', monospace;
+      text-align: right;
+      font-weight: 500;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.25rem 0.6rem;
+      border-radius: 9999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .status-badge.ok {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--success-color);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .status-badge.warning {
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--warning-color);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+    }
+
+    .status-badge.error {
+      background: rgba(239, 68, 68, 0.15);
+      color: var(--error-color);
+      border: 1px solid rgba(239, 68, 68, 0.3);
+    }
+
+    /* Warning/Info Box */
+    .info-box {
+      background: rgba(30, 41, 59, 0.5);
+      border-left: 4px solid var(--accent-color);
+      border-radius: 0 12px 12px 0;
+      padding: 1rem 1.25rem;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .info-box.alert {
+      border-left-color: var(--warning-color);
+      background: rgba(245, 158, 11, 0.05);
+    }
+
+    .info-box-title {
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .info-list {
+      list-style-type: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .info-list li {
+      position: relative;
+      padding-left: 1rem;
+    }
+
+    .info-list li::before {
+      content: '•';
+      position: absolute;
+      left: 0;
+      color: var(--accent-color);
+    }
+    
+    .info-list.alert-list li::before {
+      color: var(--warning-color);
+    }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      main {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .sidebar {
+        border-right: none;
+        border-bottom: 1px solid var(--border-color);
+        height: auto;
+      }
+      .content-area {
+        height: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="logo-container">
+      <div class="logo-icon">EZ</div>
+      <div class="logo-text">EZStruct</div>
+      <span class="logo-badge">RC Beam Flexure</span>
+    </div>
+    <div style="font-size: 0.85rem; color: var(--text-muted);">
+      KDS 14 20 20 / ACI 318 기준
+    </div>
+  </header>
+
+  <main>
+    <!-- Left Sidebar: Inputs -->
+    <div class="sidebar">
+      <div>
+        <div class="section-title">보 단면 치수</div>
+        
+        <!-- Width (b) -->
+        <div class="control-group">
+          <div class="control-label">
+            <span>보 폭 <span class="control-unit">(b)</span></span>
+            <span class="control-value" id="val-b">300 mm</span>
+          </div>
+          <div class="input-row">
+            <input type="range" id="input-b" min="150" max="1000" step="10" value="300">
+            <input type="number" id="num-b" min="150" max="1000" value="300">
+          </div>
+        </div>
+
+        <!-- Height (h) -->
+        <div class="control-group" style="margin-top: 1rem;">
+          <div class="control-label">
+            <span>보 높이 <span class="control-unit">(h)</span></span>
+            <span class="control-value" id="val-h">500 mm</span>
+          </div>
+          <div class="input-row">
+            <input type="range" id="input-h" min="200" max="1500" step="10" value="500">
+            <input type="number" id="num-h" min="200" max="1500" value="500">
+          </div>
+        </div>
+
+        <!-- Cover Depth (dc) -->
+        <div class="control-group" style="margin-top: 1rem;">
+          <div class="control-label">
+            <span>피복 두께 <span class="control-unit">(d<sub>c</sub>)</span></span>
+            <span class="control-value" id="val-dc">60 mm</span>
+          </div>
+          <div class="input-row">
+            <input type="range" id="input-dc" min="30" max="150" step="5" value="60">
+            <input type="number" id="num-dc" min="30" max="150" value="60">
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">재료 강도</div>
+        
+        <!-- Concrete Strength (fck) -->
+        <div class="control-group">
+          <div class="control-label">
+            <span>콘크리트 강도 <span class="control-unit">(f<sub>ck</sub>)</span></span>
+            <span class="control-value" id="val-fck">24 MPa</span>
+          </div>
+          <div class="input-row">
+            <input type="range" id="input-fck" min="18" max="80" step="1" value="24">
+            <input type="number" id="num-fck" min="18" max="80" value="24">
+          </div>
+        </div>
+
+        <!-- Rebar Strength (fy) -->
+        <div class="control-group" style="margin-top: 1rem;">
+          <div class="control-label">
+            <span>철근 강도 <span class="control-unit">(f<sub>y</sub>)</span></span>
+            <span class="control-value" id="val-fy">400 MPa</span>
+          </div>
+          <div class="input-row">
+            <input type="range" id="input-fy" min="300" max="600" step="50" value="400">
+            <input type="number" id="num-fy" min="300" max="600" value="400">
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-title">인장 철근 배치</div>
+        
+        <!-- Rebar Size selection -->
+        <div class="control-group">
+          <div class="control-label">
+            <span>철근 규격</span>
+            <span class="control-value" id="val-rebar-area">D22 (387 mm²)</span>
+          </div>
+          <select id="select-rebar">
+            <option value="71.3">D10 (71.3 mm²)</option>
+            <option value="126.7">D13 (126.7 mm²)</option>
+            <option value="198.6">D16 (198.6 mm²)</option>
+            <option value="286.5">D19 (286.5 mm²)</option>
+            <option value="387.1" selected>D22 (387.1 mm²)</option>
+            <option value="506.7">D25 (506.7 mm²)</option>
+            <option value="642.4">D29 (642.4 mm²)</option>
+            <option value="794.2">D32 (794.2 mm²)</option>
+          </select>
+        </div>
+
+        <!-- Number of Rebars -->
+        <div class="control-group" style="margin-top: 1rem;">
+          <div class="control-label">
+            <span>철근 개수</span>
+            <span class="control-value" id="val-rebar-count">4 개</span>
+          </div>
+          <div class="input-row">
+            <input type="range" id="input-rebar-count" min="2" max="10" step="1" value="4">
+            <input type="number" id="num-rebar-count" min="2" max="10" value="4">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Content Area -->
+    <div class="content-area">
+      
+      <!-- Key Output Indicators (KPIs) -->
+      <div class="card-grid">
+        <!-- Design Moment Strength (phi Mn) -->
+        <div class="kpi-card strength">
+          <div class="kpi-label">설계 휨강도 (φM<sub>n</sub>)</div>
+          <div class="kpi-value design-strength" id="kpi-phi-mn">0.0 kN·m</div>
+          <div class="kpi-subtext">
+            <span>공칭 휨강도 (M<sub>n</sub>)</span>
+            <span id="kpi-mn" style="font-family: 'JetBrains Mono';">0.0 kN·m</span>
+          </div>
+        </div>
+
+        <!-- Reinforcement Ratio (rho) -->
+        <div class="kpi-card ratio">
+          <div class="kpi-label">인장 철근비 (ρ)</div>
+          <div class="kpi-value" id="kpi-rho">0.00%</div>
+          <div class="kpi-subtext">
+            <span>최소 철근비 (ρ<sub>min</sub>)</span>
+            <span id="kpi-rho-min" style="font-family: 'JetBrains Mono';">0.00%</span>
+          </div>
+        </div>
+
+        <!-- Tension Strain (epsilon_t) -->
+        <div class="kpi-card">
+          <div class="kpi-label">철근 변형률 (ε<sub>t</sub>)</div>
+          <div class="kpi-value" id="kpi-eps-t" style="color: var(--accent-color);">0.0000</div>
+          <div class="kpi-subtext">
+            <span>강도감소계수 (φ)</span>
+            <span id="kpi-phi" style="font-family: 'JetBrains Mono';">0.85</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Graphics Visualizer -->
+      <div class="visualizer-card">
+        <div class="kpi-label" style="display: flex; justify-content: space-between; align-items: center;">
+          <span>실시간 단면 및 응력/변형률 분포도</span>
+          <span style="font-size: 0.75rem; text-transform: none; color: var(--text-muted);">
+            파란색: 압축력 (Concrete) | 주황색: 인장력 (Steel)
+          </span>
+        </div>
+        <div class="canvas-container">
+          <svg viewBox="0 0 640 300" id="svg-viz">
+            <!-- Background grids and lines will be drawn here -->
+          </svg>
+        </div>
+      </div>
+
+      <!-- Detailed Verification Panel -->
+      <div class="details-grid">
+        <div class="details-card">
+          <div class="kpi-label" style="margin-bottom: 0.5rem;">상세 수치 분석</div>
+          <table class="details-table">
+            <thead>
+              <tr>
+                <th>매개변수 설명</th>
+                <th>기호</th>
+                <th>계산값</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>총 철근 단면적</td>
+                <td>A<sub>s</sub></td>
+                <td class="value" id="td-as">0.0 mm²</td>
+              </tr>
+              <tr>
+                <td>유효 깊이</td>
+                <td>d</td>
+                <td class="value" id="td-d">0.0 mm</td>
+              </tr>
+              <tr>
+                <td>등가압축블록 깊이</td>
+                <td>a</td>
+                <td class="value" id="td-a">0.0 mm</td>
+              </tr>
+              <tr>
+                <td>중립축 깊이</td>
+                <td>c</td>
+                <td class="value" id="td-c">0.0 mm</td>
+              </tr>
+              <tr>
+                <td>압축블록 깊이계수</td>
+                <td>β<sub>1</sub></td>
+                <td class="value" id="td-beta1">0.00</td>
+              </tr>
+              <tr>
+                <td>철근 항복 변형률</td>
+                <td>ε<sub>ty</sub></td>
+                <td class="value" id="td-eps-ty">0.0000</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 1rem;">
+          <!-- Design Check Status -->
+          <div class="details-card" style="display: flex; flex-direction: column; gap: 0.75rem; justify-content: center; align-items: center; text-align: center;">
+            <div class="kpi-label">구조 설계 검토</div>
+            <div id="check-status-badge" class="status-badge ok">검토 대기</div>
+            <div id="check-status-desc" style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4;">
+              단면이 안정적인 인장파괴 거동을 보이고 있습니다.
+            </div>
+          </div>
+
+          <!-- Alert / Warning Container -->
+          <div id="alert-box" class="info-box">
+            <div class="info-box-title">
+              💡 알림 및 가이드
+            </div>
+            <ul class="info-list" id="info-list">
+              <li>철근 비율이 적절하며, KDS 기준 연성 파괴(Tension-controlled) 구간에 속합니다.</li>
+              <li>최소 철근량 조건을 충족합니다.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    // Elements - Inputs
+    const inputB = document.getElementById('input-b');
+    const numB = document.getElementById('num-b');
+    const valB = document.getElementById('val-b');
+
+    const inputH = document.getElementById('input-h');
+    const numH = document.getElementById('num-h');
+    const valH = document.getElementById('val-h');
+
+    const inputDc = document.getElementById('input-dc');
+    const numDc = document.getElementById('num-dc');
+    const valDc = document.getElementById('val-dc');
+
+    const inputFck = document.getElementById('input-fck');
+    const numFck = document.getElementById('num-fck');
+    const valFck = document.getElementById('val-fck');
+
+    const inputFy = document.getElementById('input-fy');
+    const numFy = document.getElementById('num-fy');
+    const valFy = document.getElementById('val-fy');
+
+    const selectRebar = document.getElementById('select-rebar');
+
+    const inputRebarCount = document.getElementById('input-rebar-count');
+    const numRebarCount = document.getElementById('num-rebar-count');
+    const valRebarCount = document.getElementById('val-rebar-count');
+
+    // Elements - Outputs
+    const kpiPhiMn = document.getElementById('kpi-phi-mn');
+    const kpiMn = document.getElementById('kpi-mn');
+    const kpiRho = document.getElementById('kpi-rho');
+    const kpiRhoMin = document.getElementById('kpi-rho-min');
+    const kpiEpsT = document.getElementById('kpi-eps-t');
+    const kpiPhi = document.getElementById('kpi-phi');
+
+    const tdAs = document.getElementById('td-as');
+    const tdD = document.getElementById('td-d');
+    const tdA = document.getElementById('td-a');
+    const tdC = document.getElementById('td-c');
+    const tdBeta1 = document.getElementById('td-beta1');
+    const tdEpsTy = document.getElementById('td-eps-ty');
+
+    const checkStatusBadge = document.getElementById('check-status-badge');
+    const checkStatusDesc = document.getElementById('check-status-desc');
+    const alertBox = document.getElementById('alert-box');
+    const infoList = document.getElementById('info-list');
+
+    const svgViz = document.getElementById('svg-viz');
+
+    // Bind Dual-inputs (range & number)
+    function setupDualInput(rangeEl, numEl, labelEl, suffix, callback) {
+      rangeEl.addEventListener('input', (e) => {
+        numEl.value = e.target.value;
+        if (labelEl) labelEl.textContent = e.target.value + ' ' + suffix;
+        callback();
+      });
+      numEl.addEventListener('change', (e) => {
+        let val = parseInt(e.target.value);
+        const min = parseInt(rangeEl.min);
+        const max = parseInt(rangeEl.max);
+        if (isNaN(val)) val = min;
+        if (val < min) val = min;
+        if (val > max) val = max;
+        
+        e.target.value = val;
+        rangeEl.value = val;
+        if (labelEl) labelEl.textContent = val + ' ' + suffix;
+        callback();
+      });
+    }
+
+    setupDualInput(inputB, numB, valB, 'mm', calculate);
+    setupDualInput(inputH, numH, valH, 'mm', calculate);
+    setupDualInput(inputDc, numDc, valDc, 'mm', calculate);
+    setupDualInput(inputFck, numFck, valFck, 'MPa', calculate);
+    setupDualInput(inputFy, numFy, valFy, 'MPa', calculate);
+    setupDualInput(inputRebarCount, numRebarCount, valRebarCount, '개', calculate);
+
+    selectRebar.addEventListener('change', () => {
+      const selectedText = selectRebar.options[selectRebar.selectedIndex].text;
+      document.getElementById('val-rebar-area').textContent = selectedText;
+      calculate();
+    });
+
+    // Core Calculation Solver
+    function calculate() {
+      // 1. Inputs
+      const b = parseFloat(inputB.value);
+      const h = parseFloat(inputH.value);
+      const dc = parseFloat(inputDc.value);
+      const fck = parseFloat(inputFck.value);
+      const fy = parseFloat(inputFy.value);
+      const rebarArea = parseFloat(selectRebar.value);
+      const rebarCount = parseInt(inputRebarCount.value);
+
+      // Calculations
+      const d = h - dc; // Effective depth
+      const As = rebarCount * rebarArea; // Steel area mm²
+
+      // Equivalent compression block depth 'a'
+      // 0.85 * fck * a * b = As * fy  ==> a = (As * fy) / (0.85 * fck * b)
+      const a = (As * fy) / (0.85 * fck * b);
+
+      // beta1 factor KDS 14 20 20
+      let beta1 = 0.85;
+      if (fck > 28) {
+        beta1 = 0.85 - 0.007 * (fck - 28);
+        if (beta1 < 0.65) beta1 = 0.65;
+      }
+
+      // Neutral axis depth 'c'
+      const c = a / beta1;
+
+      // Yield Strain of Steel (Es = 200,000 MPa)
+      const Es = 200000;
+      const eps_ty = fy / Es;
+
+      // Steel net tensile strain (epsilon_t)
+      // Linear strain diagram: eps_t = 0.003 * (d - c) / c
+      let eps_t = 0;
+      if (c > 0) {
+        eps_t = 0.003 * (d - c) / c;
+      }
+
+      // Strength reduction factor (phi)
+      // Tension-controlled: eps_t >= 0.005  => phi = 0.85
+      // Compression-controlled: eps_t <= eps_ty => phi = 0.65
+      // Transition: linear interpolation
+      let phi = 0.85;
+      if (eps_t <= eps_ty) {
+        phi = 0.65;
+      } else if (eps_t < 0.005) {
+        phi = 0.65 + (eps_t - eps_ty) * (0.20 / (0.005 - eps_ty));
+        if (phi > 0.85) phi = 0.85;
+        if (phi < 0.65) phi = 0.65;
+      }
+
+      // Nominal flexural strength Mn (N·mm)
+      // Mn = As * fy * (d - a / 2)
+      let Mn = 0;
+      if (a < d) {
+        Mn = As * fy * (d - a / 2) * 1e-6; // in kN·m
+      } else {
+        Mn = 0; // Over-reinforced beyond realistic limit
+      }
+      const phiMn = phi * Mn;
+
+      // Reinforcement ratio (rho)
+      const rho = As / (b * d);
+      
+      // Minimum Reinforcement (KDS)
+      // As_min = max(0.25 * sqrt(fck) / fy * b * d, 1.4 / fy * b * d)
+      const min1 = (0.25 * Math.sqrt(fck) / fy) * b * d;
+      const min2 = (1.4 / fy) * b * d;
+      const As_min = Math.max(min1, min2);
+      const rho_min = As_min / (b * d);
+
+      // 3. UI Update - KPI Card
+      kpiPhiMn.textContent = phiMn.toFixed(1) + ' kN·m';
+      kpiMn.textContent = Mn.toFixed(1) + ' kN·m';
+      kpiRho.textContent = (rho * 100).toFixed(3) + '%';
+      kpiRhoMin.textContent = (rho_min * 100).toFixed(3) + '%';
+      kpiEpsT.textContent = eps_t.toFixed(5);
+      kpiPhi.textContent = phi.toFixed(3);
+
+      // UI Update - Detail table
+      tdAs.textContent = As.toFixed(1) + ' mm²';
+      tdD.textContent = d.toFixed(1) + ' mm';
+      tdA.textContent = a.toFixed(1) + ' mm';
+      tdC.textContent = c.toFixed(1) + ' mm';
+      tdBeta1.textContent = beta1.toFixed(3);
+      tdEpsTy.textContent = eps_ty.toFixed(4);
+
+      // Design Checks & Alerts
+      let status = 'ok';
+      let statusText = '검토 통과';
+      let statusDesc = '단면이 안정적인 인장파괴 거동을 보이고 있습니다.';
+      let alerts = [];
+
+      // Check 1: Minimum Steel
+      if (As < As_min) {
+        status = 'warning';
+        statusText = '최소철근량 미달';
+        statusDesc = '배근된 철근량이 구조설계기준(KDS) 최소 철근량 요구조건에 미치지 못합니다.';
+        alerts.push(`최소 요구 철근량(${As_min.toFixed(1)} mm²)보다 인장 철근량(${As.toFixed(1)} mm²)이 부족합니다. 무근 콘크리트 수준의 취성 파괴 위험이 있습니다.`);
+      }
+
+      // Check 2: Steel strain and Ductility
+      if (eps_t < 0.004) {
+        status = 'error';
+        statusText = '취성 파괴 위험';
+        statusDesc = '인장철근이 충분히 항복하지 않아 콘크리트가 먼저 깨지는 취성파괴 위험이 큽니다.';
+        alerts.push(`철근 변형률(${eps_t.toFixed(5)})이 최소 연성 요구조건(0.004)보다 작습니다. 철근의 양을 줄이거나 단면 크기를 키워야 합니다.`);
+      } else if (eps_t < 0.005) {
+        if (status !== 'error') {
+          status = 'warning';
+          statusText = '전이 구간 (Transition)';
+          statusDesc = '철근은 항복했으나 변형률이 낮아 강도감소계수(φ)가 저하되는 구간입니다.';
+        }
+        alerts.push(`철근 변형률이 0.005 미만으로 설계강도가 감소하고 있습니다. (현재 φ = ${phi.toFixed(3)})`);
+      } else {
+        if (status === 'ok') {
+          alerts.push('철근 변형률이 충분(≥ 0.005)하여 연성 거동이 보장되는 최적의 인장지배 단면입니다.');
+        }
+      }
+
+      if (As >= As_min) {
+        alerts.push(`최소 철근량 만족 (현재: ${As.toFixed(1)} mm² ≥ 최소: ${As_min.toFixed(1)} mm²)`);
+      }
+
+      // Update badge UI
+      checkStatusBadge.className = `status-badge ${status}`;
+      checkStatusBadge.textContent = statusText;
+      checkStatusDesc.textContent = statusDesc;
+
+      // Update Alert Box UI
+      if (status === 'ok') {
+        alertBox.className = 'info-box';
+        alertBox.querySelector('.info-box-title').innerHTML = '💡 설계 가이드 (정상)';
+      } else {
+        alertBox.className = 'info-box alert';
+        alertBox.querySelector('.info-box-title').innerHTML = '⚠️ 구조 설계 주의사항';
+      }
+
+      infoList.className = `info-list ${status !== 'ok' ? 'alert-list' : ''}`;
+      infoList.innerHTML = alerts.map(text => `<li>${text}</li>`).join('');
+
+      // Draw SVG Visualizer
+      drawVisualization(b, h, d, dc, a, c, eps_t, eps_ty, rebarCount);
+    }
+
+    // SVG Drawing logic
+    function drawVisualization(b, h, d, dc, a, c, eps_t, eps_ty, rebarCount) {
+      // Clear SVG
+      svgViz.innerHTML = '';
+
+      // Scaling factor to fit within designated canvas areas
+      // Cross-section: Box size 140 width, 220 height
+      const scale = Math.min(130 / b, 200 / h);
+      
+      const widthDraw = b * scale;
+      const heightDraw = h * scale;
+      const dDraw = d * scale;
+      const dcDraw = dc * scale;
+      const aDraw = a * scale;
+      const cDraw = c * scale;
+
+      // X offsets for Section, Strain, Stress diagrams
+      const secX = 30 + (130 - widthDraw) / 2;
+      const secY = 50;
+
+      const strainX = 320;
+      const strainY = 50;
+
+      const stressX = 500;
+      const stressY = 50;
+
+      // 1. Draw grid background or helper labels
+      const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+      defs.innerHTML = `
+        <linearGradient id="grad-concrete" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#475569" stop-opacity="0.3"/>
+          <stop offset="100%" stop-color="#334155" stop-opacity="0.6"/>
+        </linearGradient>
+        <filter id="glow-steel" x="-20%" y="-20%" width="140%" height="140%">
+          <blur stdDeviation="2" result="blur" xmlns="http://www.w3.org/2000/svg"/>
+          <composite in="SourceGraphic" in2="blur" operator="over" xmlns="http://www.w3.org/2000/svg"/>
+        </filter>
+      `;
+      svgViz.appendChild(defs);
+
+      // --- SECTION DIAGRAM (LEFT) ---
+      // Concrete Rectangle
+      const rectCon = createSVGElement('rect', {
+        x: secX, y: secY, width: widthDraw, height: heightDraw,
+        fill: 'url(#grad-concrete)', stroke: 'var(--concrete-color)', 'stroke-width': 2, rx: 4
+      });
+      svgViz.appendChild(rectCon);
+
+      // Rebars (Bottom)
+      const rebarSpacing = rebarCount > 1 ? (widthDraw - 24) / (rebarCount - 1) : 0;
+      const rebarY = secY + dDraw;
+      const barRadius = Math.min(7, Math.max(4, 150 * scale / 15)); // visual radius scaled
+
+      for (let i = 0; i < rebarCount; i++) {
+        const rebarX = rebarCount > 1 ? (secX + 12 + i * rebarSpacing) : (secX + widthDraw / 2);
+        const rebarCircle = createSVGElement('circle', {
+          cx: rebarX, cy: rebarY, r: barRadius,
+          fill: 'var(--steel-color)', stroke: '#ffffff', 'stroke-width': 1,
+          filter: 'url(#glow-steel)'
+        });
+        svgViz.appendChild(rebarCircle);
+      }
+
+      // Section Dimension Lines & Text
+      // Width (b) Dimension line
+      svgViz.appendChild(createDimLine(secX, secY - 15, secX + widthDraw, secY - 15, 'top'));
+      svgViz.appendChild(createText(secX + widthDraw / 2, secY - 22, `b=${b.toFixed(0)}`, 'var(--text-muted)', '0.75rem', 'middle'));
+
+      // Height (h) Dimension line
+      svgViz.appendChild(createDimLine(secX - 15, secY, secX - 15, secY + heightDraw, 'left'));
+      svgViz.appendChild(createText(secX - 22, secY + heightDraw / 2, `h=${h.toFixed(0)}`, 'var(--text-muted)', '0.75rem', 'end', 'rotate(-90)'));
+
+      // Effective depth (d) Dimension line
+      svgViz.appendChild(createDimLine(secX + widthDraw + 15, secY, secX + widthDraw + 15, secY + dDraw, 'right'));
+      svgViz.appendChild(createText(secX + widthDraw + 22, secY + dDraw / 2, `d=${d.toFixed(0)}`, 'var(--accent-color)', '0.75rem', 'start'));
+
+      svgViz.appendChild(createText(secX + widthDraw / 2, secY + heightDraw + 20, '보 단면', 'var(--text-main)', '0.8rem', 'middle', '', 'bold'));
+
+
+      // --- STRAIN DIAGRAM (MIDDLE) ---
+      // Vertical Centerline (Reference)
+      svgViz.appendChild(createSVGElement('line', {
+        x1: strainX, y1: strainY - 10, x2: strainX, y2: strainY + heightDraw + 10,
+        stroke: 'rgba(255,255,255,0.15)', 'stroke-width': 1, 'stroke-dasharray': '4,4'
+      }));
+
+      // Top Concrete Compression strain (0.003) -> Rightward
+      const compStrainWidth = 40; // Reference width for 0.003
+      const steelStrainWidth = eps_ty > 0 ? (eps_t / eps_ty) * 25 : 0; // scaled based on yield strain
+      const boundedSteelStrainWidth = Math.min(compStrainWidth * 2, steelStrainWidth);
+
+      // Strain diagonal line (from right at top to left at steel depth)
+      const topStrainX = strainX + compStrainWidth;
+      const botStrainX = strainX - boundedSteelStrainWidth;
+      const neutralY = strainY + cDraw;
+
+      // Concrete Strain Block (Top triangle)
+      const strainCompPoly = createSVGElement('polygon', {
+        points: `${strainX},${strainY} ${topStrainX},${strainY} ${strainX},${neutralY}`,
+        fill: 'rgba(56, 189, 248, 0.12)', stroke: 'var(--accent-color)', 'stroke-width': 1.5
+      });
+      svgViz.appendChild(strainCompPoly);
+
+      // Steel Strain Line/Poly (Bottom triangle)
+      const strainTensPoly = createSVGElement('polygon', {
+        points: `${strainX},${neutralY} ${botStrainX},${strainY + dDraw} ${strainX},${strainY + dDraw}`,
+        fill: 'rgba(249, 115, 22, 0.12)', stroke: 'var(--steel-color)', 'stroke-width': 1.5
+      });
+      svgViz.appendChild(strainTensPoly);
+
+      // Labels for Strain
+      svgViz.appendChild(createText(topStrainX + 5, strainY + 3, 'ε_c = 0.003', 'var(--accent-color)', '0.7rem', 'start'));
+      svgViz.appendChild(createText(botStrainX - 5, strainY + dDraw + 3, `ε_t = ${eps_t.toFixed(5)}`, 'var(--steel-color)', '0.7rem', 'end'));
+      
+      // Neutral Axis line
+      svgViz.appendChild(createSVGElement('line', {
+        x1: strainX - 10, y1: neutralY, x2: strainX + 45, y2: neutralY,
+        stroke: 'var(--accent-color)', 'stroke-width': 1, 'stroke-dasharray': '2,2'
+      }));
+      svgViz.appendChild(createText(strainX + compStrainWidth + 8, neutralY + 3, `c = ${c.toFixed(0)}`, 'var(--accent-color)', '0.7rem', 'start'));
+      
+      svgViz.appendChild(createText(strainX, secY + heightDraw + 20, '변형률 분포도', 'var(--text-main)', '0.8rem', 'middle', '', 'bold'));
+
+
+      // --- STRESS DIAGRAM (RIGHT) ---
+      // Vertical Centerline
+      svgViz.appendChild(createSVGElement('line', {
+        x1: stressX, y1: stressY - 10, x2: stressX, y2: stressY + heightDraw + 10,
+        stroke: 'rgba(255,255,255,0.15)', 'stroke-width': 1, 'stroke-dasharray': '4,4'
+      }));
+
+      // Equivalent Stress block (depth a)
+      const stressBlockWidth = 45;
+      const aDrawBounded = Math.min(heightDraw, aDraw);
+      const stressCompBlock = createSVGElement('rect', {
+        x: stressX, y: stressY, width: stressBlockWidth, height: aDrawBounded,
+        fill: 'rgba(16, 185, 129, 0.15)', stroke: 'var(--success-color)', 'stroke-width': 1.5, rx: 1
+      });
+      svgViz.appendChild(stressCompBlock);
+
+      // Compression Force Vector (C) arrow at a/2
+      const compForceY = stressY + aDrawBounded / 2;
+      svgViz.appendChild(createArrow(stressX + stressBlockWidth + 25, compForceY, stressX, compForceY, 'var(--success-color)'));
+      svgViz.appendChild(createText(stressX + stressBlockWidth + 28, compForceY + 4, 'C', 'var(--success-color)', '0.75rem', 'start', '', 'bold'));
+
+      // Tension Force Vector (T) arrow at rebar level (d)
+      svgViz.appendChild(createArrow(stressX, stressY + dDraw, stressX + 40, stressY + dDraw, 'var(--steel-color)'));
+      svgViz.appendChild(createText(stressX + 45, stressY + dDraw + 4, 'T = As·fy', 'var(--steel-color)', '0.75rem', 'start', '', 'bold'));
+
+      // Stress Labels
+      svgViz.appendChild(createText(stressX + 2, stressY - 5, `0.85 f_ck = ${(0.85*fck).toFixed(1)} MPa`, 'var(--success-color)', '0.65rem', 'start'));
+      svgViz.appendChild(createText(stressX - 8, stressY + aDrawBounded + 3, `a = ${a.toFixed(0)}`, 'var(--success-color)', '0.7rem', 'end'));
+      
+      // Horizontal dashed boundary line for 'a'
+      svgViz.appendChild(createSVGElement('line', {
+        x1: stressX - 12, y1: stressY + aDrawBounded, x2: stressX + stressBlockWidth, y2: stressY + aDrawBounded,
+        stroke: 'var(--success-color)', 'stroke-width': 1, 'stroke-dasharray': '2,2'
+      }));
+
+      svgViz.appendChild(createText(stressX + 20, secY + heightDraw + 20, '등가 응력 분포도', 'var(--text-main)', '0.8rem', 'middle', '', 'bold'));
+    }
+
+    // Helper functions for SVG Elements
+    function createSVGElement(tag, attrs) {
+      const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+      for (let k in attrs) {
+        el.setAttribute(k, attrs[k]);
+      }
+      return el;
+    }
+
+    function createText(x, y, text, color, fontSize, anchor = 'start', transform = '', fontWeight = 'normal') {
+      const t = createSVGElement('text', {
+        x: x, y: y, fill: color, 'font-size': fontSize, 'text-anchor': anchor,
+        transform: transform, 'font-weight': fontWeight
+      });
+      t.textContent = text;
+      return t;
+    }
+
+    function createDimLine(x1, y1, x2, y2, position) {
+      const group = createSVGElement('g', {});
+      
+      // Main Dimension Line
+      group.appendChild(createSVGElement('line', {
+        x1: x1, y1: y1, x2: x2, y2: y2,
+        stroke: 'rgba(255, 255, 255, 0.3)', 'stroke-width': 1
+      }));
+
+      // Ticks/Arrows on ends
+      const tickLength = 4;
+      if (position === 'top' || position === 'bottom') {
+        group.appendChild(createSVGElement('line', { x1: x1, y1: y1 - tickLength, x2: x1, y2: y1 + tickLength, stroke: 'rgba(255, 255, 255, 0.3)', 'stroke-width': 1 }));
+        group.appendChild(createSVGElement('line', { x1: x2, y1: y2 - tickLength, x2: x2, y2: y2 + tickLength, stroke: 'rgba(255, 255, 255, 0.3)', 'stroke-width': 1 }));
+      } else {
+        group.appendChild(createSVGElement('line', { x1: x1 - tickLength, y1: y1, x2: x1 + tickLength, y2: y1, stroke: 'rgba(255, 255, 255, 0.3)', 'stroke-width': 1 }));
+        group.appendChild(createSVGElement('line', { x1: x2 - tickLength, y1: y2, x2: x2 + tickLength, y2: y2, stroke: 'rgba(255, 255, 255, 0.3)', 'stroke-width': 1 }));
+      }
+      
+      return group;
+    }
+
+    function createArrow(x1, y1, x2, y2, color) {
+      const g = createSVGElement('g', {});
+      // Draw Line
+      g.appendChild(createSVGElement('line', {
+        x1: x1, y1: y1, x2: x2, y2: y2,
+        stroke: color, 'stroke-width': 2
+      }));
+
+      // Draw Arrow Head (oriented left or right based on x direction)
+      const arrowSize = 5;
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      
+      const p1_x = x2 - arrowSize * Math.cos(angle - Math.PI / 6);
+      const p1_y = y2 - arrowSize * Math.sin(angle - Math.PI / 6);
+      const p2_x = x2 - arrowSize * Math.cos(angle + Math.PI / 6);
+      const p2_y = y2 - arrowSize * Math.sin(angle + Math.PI / 6);
+
+      g.appendChild(createSVGElement('polygon', {
+        points: `${x2},${y2} ${p1_x},${p1_y} ${p2_x},${p2_y}`,
+        fill: color
+      }));
+
+      return g;
+    }
+
+    // Initial Trigger
+    calculate();
+  </script>
+</body>
+</html>
