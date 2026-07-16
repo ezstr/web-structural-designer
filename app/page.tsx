@@ -1,9 +1,9 @@
 "use client";
 
 import { ChangeEvent, PointerEvent, useMemo, useRef, useState } from "react";
+import { bounds, parseDxf, type Segment } from "../lib/dxf";
 
 type Point = { x: number; y: number };
-type Segment = Point & { x2: number; y2: number };
 type Tool = "select" | "beam" | "wall" | "column";
 type Member =
   | { id: string; type: "column"; x: number; y: number }
@@ -25,40 +25,6 @@ const initialMembers: Member[] = [
   { id: "c1", type: "column", x: 310, y: 250 }, { id: "c2", type: "column", x: 570, y: 250 },
   { id: "c3", type: "column", x: 310, y: 405 }, { id: "c4", type: "column", x: 570, y: 405 },
 ];
-
-function parseDxf(source: string): Segment[] {
-  const rows = source.replace(/\r/g, "").split("\n");
-  const pairs: Array<[string, string]> = [];
-  for (let i = 0; i + 1 < rows.length; i += 2) pairs.push([rows[i].trim(), rows[i + 1].trim()]);
-  const segments: Segment[] = [];
-  for (let i = 0; i < pairs.length; i++) {
-    if (pairs[i][0] !== "0") continue;
-    const entity = pairs[i][1].toUpperCase();
-    let end = i + 1;
-    while (end < pairs.length && pairs[end][0] !== "0") end++;
-    const fields = pairs.slice(i + 1, end);
-    const values = (code: string) => fields.filter(([key]) => key === code).map(([, value]) => Number(value));
-    if (entity === "LINE") {
-      const [x] = values("10"), [y] = values("20"), [x2] = values("11"), [y2] = values("21");
-      if ([x, y, x2, y2].every(Number.isFinite)) segments.push({ x, y: -y, x2, y2: -y2 });
-    }
-    if (entity === "LWPOLYLINE") {
-      const xs = values("10"), ys = values("20");
-      for (let p = 0; p < Math.min(xs.length, ys.length) - 1; p++) segments.push({ x: xs[p], y: -ys[p], x2: xs[p + 1], y2: -ys[p + 1] });
-    }
-    i = end - 1;
-  }
-  return segments;
-}
-
-function bounds(lines: Segment[]) {
-  const all = lines.flatMap((line) => [{ x: line.x, y: line.y }, { x: line.x2, y: line.y2 }]);
-  if (!all.length) return { minX: 0, minY: 0, width: 1000, height: 650 };
-  const minX = Math.min(...all.map((p) => p.x)); const minY = Math.min(...all.map((p) => p.y));
-  const maxX = Math.max(...all.map((p) => p.x)); const maxY = Math.max(...all.map((p) => p.y));
-  const pad = Math.max(maxX - minX, maxY - minY) * 0.08 || 80;
-  return { minX: minX - pad, minY: minY - pad, width: maxX - minX + pad * 2, height: maxY - minY + pad * 2 };
-}
 
 export default function Home() {
   const [lines, setLines] = useState<Segment[]>(demoLines);
